@@ -94,7 +94,7 @@ In FreeGEOS (CI-latest, Dezember 2026) unter DOSBox 0.74 mit 60 000 Zyklen:
 640 x 480 mit 16 Farben. Auf dem Fehlerprüf-Kernel: ein ganzes Spiel Computer
 gegen Computer, Maus und Tastatur, Zurücknehmen, Tipp, Beenden mitten im
 Nachdenken und Fortsetzen. Die Zugzahlen ab der Grundstellung stimmen bis zum
-achten Halbzug mit den bekannten überein. Noch nicht angehört: die Klänge
-(Testrechner ohne Ton).
+achten Halbzug mit den bekannten überein. Die Klänge sind
+angehört und in Ordnung.
 
 2026 © Johannes Möller, Syhra – Apache-Lizenz 2.0
