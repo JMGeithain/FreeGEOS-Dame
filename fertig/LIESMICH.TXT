@@ -1,0 +1,24 @@
+DAME 1.0 FöR FREEGEOS
+=====================
+
+Das Brettspiel Dame auf einer Waldwiese. Igel und Fuchs fiebern mit;
+jede Seite spielt ein Mensch oder der Computer.
+
+INSTALLATION
+  DAME.GEO in den Ordner WORLD der FreeGEOS-Installation kopieren
+  und im GeoManager "Dame" îffnen.
+  DAMEEC.GEO ist die FehlerprÅf-Version.
+
+BEDIENUNG
+  Klick auf Stein, dann Ziel  ziehen (oder mit der Maus hinÅberziehen)
+  Pfeiltasten, Leertaste      auswÑhlen, nehmen und setzen
+  Z                           Zug zurÅcknehmen
+  H                           Tipp
+  D                           Brett drehen
+  N, F2                       neues Spiel, Mitspieler, StÑrke, Regeln
+  V                           volle Fenstergrî·e ein/aus
+  T                           Tîne ein/aus
+
+GEOS.INI  [Dame]  Spielstand und Optionen
+
+2026 (c) by Mîllerjaner - Johannes Mîller, Syhra

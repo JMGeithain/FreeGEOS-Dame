@@ -1,0 +1,31 @@
+DAME HILFE  (Vorschlag, Text fr GeoWrite; Kontext "TOC")
+
+WORUM GEHT ES?
+Schlag alle Steine des Gegners oder sperr sie so ein, dass keiner mehr
+ziehen kann. Weiá beginnt.
+
+ZIEHEN
+Klick auf einen Stein und dann auf das Zielfeld, oder zieh ihn mit der Maus
+hinber. Steine mit goldenem Rand k”nnen ziehen, goldene Flecken zeigen,
+wohin. Steine ziehen ein Feld schr„g vorw„rts.
+
+SCHLAGEN
+Steht schr„g vor dir ein gegnerischer Stein und ist das Feld dahinter frei,
+springst du darber. Geht es von dort weiter, springst du weiter. Wer
+schlagen kann, muss schlagen.
+
+DIE DAME
+Erreicht ein Stein die letzte Reihe, bekommt er eine Krone. Eine Dame zieht
+vorw„rts und rckw„rts, so weit sie will. Beim Schlagen landet sie direkt
+hinter dem geschlagenen Stein.
+
+MITSPIELER UND REGELN
+Spiel, Neues Spiel: Namen, Mensch oder Computer, fnf Spielst„rken. Auf
+Wunsch zieht die Dame nur ein Feld weit, oder der Schlagzwang entf„llt.
+
+HILFEN
+"Tipp" schl„gt einen Zug vor, "Zurck" nimmt den letzten zurck.
+
+OPTIONEN
+T”ne, m”gliche Zge zeigen, K„fer und Schmetterling, kurze Animation, 16 oder
+viele Farben.

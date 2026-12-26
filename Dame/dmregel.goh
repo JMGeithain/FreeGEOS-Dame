@@ -1,0 +1,438 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Dame 1.0 fuer FreeGEOS
+ *  DATEI:     dmregel.goh  -  Spielregeln und Computergegner
+ *
+ *  Hier steht, welche Zuege es gibt und wie der Computer einen davon
+ *  aussucht. Nichts in dieser Datei zeichnet oder kennt Fenster.
+ *
+ *  Das Brett ist ein Feld von 32 Bytes, eins je dunklem Feld, Zeile fuer
+ *  Zeile von oben links:
+ *          . 0 . 1 . 2 . 3         Rot steht am Anfang auf 0 .. 11 und
+ *          4 . 5 . 6 . 7 .         zieht nach unten, Weiss steht auf
+ *          . 8 . 9 .10 .11         20 .. 31 und zieht nach oben.
+ *              ...
+ *
+ *  Zwei Threads benutzen diese Funktionen: das Spielfeld fuer die
+ *  erlaubten Zuege und der Prozess zum Nachdenken. Darum steckt alles
+ *  Veraenderliche in einem Gen, von dem jeder sein eigenes hat.
+ *
+ ***********************************************************************/
+
+#pragma code_seg("RuleCode")
+
+/***********************************************************************
+ *              Zufall
+ ***********************************************************************/
+
+static dword sSeed;             /* Zustand; der Start kommt von der Uhr */
+
+/* Zufallszahl 0 .. n-1 (n hoechstens 32768). Von der Kongruenz-Folge
+ * werden nur die oberen Bits benutzt, die unteren sind nicht zufaellig
+ * genug. */
+static word
+Rnd(word n)
+{
+    sSeed = sSeed * 1664525L + 1013904223L;
+    return (word) (((sSeed >> 17) * n) >> 15);
+}
+
+/***********************************************************************
+ *              Das Brett
+ ***********************************************************************/
+
+/* Inhalt eines Feldes: Farbe und Bit fuer die Dame */
+#define EMPTY       0
+#define WHITE       1
+#define RED         2
+#define KING        4
+#define SIDE(p)     ((p) & 3)
+#define OTHER(s)    ((s) ^ 3)
+
+#define ROW(q)      ((q) >> 2)
+#define COL(q)      ((((q) & 3) << 1) + (((q) & 4) ? 0 : 1))
+#define NO_SQ       0xff
+
+/* Nachbarfeld in den Richtungen 0 .. 3: oben links, oben rechts, unten
+ * links, unten rechts. Weisse Steine ziehen nach 0 und 1, rote nach 2, 3 */
+static byte nb[32][4];
+
+static void
+InitBoard(void)
+{
+    static const sbyte dr[4] = { -1, -1, 1, 1 }, dc[4] = { -1, 1, -1, 1 };
+    word  q, d;
+    sword r, c;
+
+    for (q = 0; q < 32; q++) {
+        for (d = 0; d < 4; d++) {
+            r = (sword) ROW(q) + dr[d];
+            c = (sword) COL(q) + dc[d];
+            nb[q][d] = (r < 0 || r > 7 || c < 0 || c > 7) ? NO_SQ
+                                                         : (byte) (r * 4 + c / 2);
+        }
+    }
+}
+
+/***********************************************************************
+ *              Zuege
+ ***********************************************************************/
+
+/* Bits der Regeln */
+#define R_FLY       1           /* Dame zieht beliebig weit (deutsche Regeln) */
+#define R_MUST      2           /* Schlagzwang */
+
+#define MAX_JUMPS   12
+typedef struct {
+    byte from, to;
+    byte n;                     /* so viele Steine werden geschlagen */
+    byte crown;                 /* wird dabei zur Dame */
+    byte path[MAX_JUMPS];       /* Landefelder, das letzte ist to */
+    byte cap[MAX_JUMPS];        /* geschlagene Felder */
+} Move;
+
+typedef struct {
+    byte  bd[32];
+    byte  rules;                /* R_... */
+    Move *list;                 /* hierhin schreibt GenMoves */
+    word  num, max;             /* so viele sind es; so viele passen */
+} Gen;
+
+/* Letzte Reihe fuer einen Stein? */
+#define LASTROW(side, q)    ((side) == WHITE ? (q) < 4 : (q) >= 28)
+
+static void
+AddMove(Gen *g, const Move *m)
+{
+    if (g->num < g->max) g->list[g->num++] = *m;
+}
+
+/***********************************************************************
+ *              Jumps
+ ***********************************************************************
+ * ZWECK:       Alle Schlagfolgen einer Figur suchen; ruft sich fuer jeden
+ *              weiteren Sprung selbst auf.
+ * PARAMETER:   m   Folge bis hierher; m->n Steine sind schon geschlagen
+ *              q   dort steht die Figur jetzt (auf bd ist sie weggenommen)
+ *              p   die Figur
+ * RUECKGABE:   TRUE = es ging noch weiter
+ * HINWEIS:     Steine schlagen nur vorwaerts, die Dame in alle Richtungen;
+ *              sie landet immer direkt hinter dem geschlagenen Stein.
+ *              Geschlagene Steine bleiben bis zum Ende des Zuges stehen;
+ *              ueber keinen darf man zweimal springen.
+ ***********************************************************************/
+static Boolean
+Jumps(Gen *g, Move *m, byte q, byte p)
+{
+    word    d, i, last;
+    byte    c, t;
+    Boolean any = FALSE;
+
+    if (m->n == MAX_JUMPS) return FALSE;
+    d = (p & KING || p == WHITE) ? 0 : 2;
+    last = (p & KING || p == RED) ? 3 : 1;
+    for (; d <= last; d++) {
+        c = nb[q][d];
+        if ((p & KING) && (g->rules & R_FLY)) {
+            while (c != NO_SQ && !g->bd[c]) c = nb[c][d];
+        }
+        if (c == NO_SQ || SIDE(g->bd[c]) != OTHER(SIDE(p))) continue;
+        for (i = 0; i < m->n && m->cap[i] != c; i++) ;
+        if (i < m->n) continue;             /* schon geschlagen */
+        t = nb[c][d];
+        if (t == NO_SQ || g->bd[t]) continue;
+
+        any = TRUE;
+        m->cap[m->n] = c;
+        m->path[m->n] = t;
+        m->n++;
+        if (!Jumps(g, m, t, p)) {           /* hier ist die Folge zu Ende */
+            m->to = t;
+            m->crown = !(p & KING) && LASTROW(SIDE(p), t);
+            AddMove(g, m);
+        }
+        m->n--;
+    }
+    return any;
+}
+
+/***********************************************************************
+ *              GenMoves
+ ***********************************************************************
+ * ZWECK:       Alle erlaubten Zuege einer Seite nach g->list schreiben.
+ * RUECKGABE:   TRUE = darunter sind Schlagzuege; sie stehen vorn
+ * HINWEIS:     Bei Schlagzwang gibt es nur Schlagzuege, sobald einer
+ *              moeglich ist. bd ist danach unveraendert.
+ ***********************************************************************/
+static Boolean
+GenMoves(Gen *g, byte side)
+{
+    word    q, d, first, last;
+    byte    p, t;
+    Boolean hits;
+    Move    mv;
+
+    g->num = 0;
+    memset(&mv, 0, sizeof(mv));
+    for (q = 0; q < 32; q++) {
+        p = g->bd[q];
+        if (SIDE(p) != side) continue;
+        mv.from = (byte) q;
+        mv.n = 0;
+        g->bd[q] = EMPTY;       /* sie steht sich selbst nicht im Weg */
+        Jumps(g, &mv, (byte) q, p);
+        g->bd[q] = p;
+    }
+    hits = (g->num != 0);
+    if (hits && (g->rules & R_MUST)) return TRUE;
+
+    mv.n = 0;
+    for (q = 0; q < 32; q++) {
+        p = g->bd[q];
+        if (SIDE(p) != side) continue;
+        first = (p & KING || side == WHITE) ? 0 : 2;
+        last = (p & KING || side == RED) ? 3 : 1;
+        for (d = first; d <= last; d++) {
+            for (t = nb[q][d]; t != NO_SQ && !g->bd[t]; t = nb[t][d]) {
+                mv.from = (byte) q;
+                mv.to = mv.path[0] = t;
+                mv.crown = !(p & KING) && LASTROW(side, t);
+                AddMove(g, &mv);
+                if (!(p & KING) || !(g->rules & R_FLY)) break;
+            }
+        }
+    }
+    return hits;
+}
+
+/* Zug auf einem Brett ausfuehren */
+static void
+DoMove(byte *bd, const Move *m)
+{
+    word i;
+    byte p = bd[m->from];
+
+    bd[m->from] = EMPTY;
+    for (i = 0; i < m->n; i++) bd[m->cap[i]] = EMPTY;
+    bd[m->to] = m->crown ? (p | KING) : p;
+}
+
+/***********************************************************************
+ *              Der Computer
+ ***********************************************************************
+ *  Er spielt alle Zuege und Antworten in Gedanken durch (Alpha-Beta-
+ *  Suche), erst einen Halbzug tief, dann zwei, drei ..., bis die Tiefe
+ *  seiner Spielstaerke erreicht oder die Bedenkzeit um ist. Solange noch
+ *  geschlagen werden kann, sieht er auch darueber hinaus.
+ *
+ *  Das laeuft im Prozess-Thread (MSG_DMP_THINK); derweil bewegt sich auf
+ *  dem Spielfeld alles weiter.
+ ***********************************************************************/
+
+#define NUM_LEVELS  5
+typedef struct {
+    byte depth;                 /* so viele Halbzuege im voraus */
+    byte seconds;               /* hoechstens so lange */
+    byte noise;                 /* so ungenau schaetzt er, 100 = ein Stein */
+    byte slip;                  /* zieht in so viel Prozent irgendetwas */
+} Level;
+static const Level levelTab[NUM_LEVELS] = {
+    { 1, 1, 90, 30 },           /* Kinderleicht */
+    { 2, 2, 45, 8 },            /* Leicht */
+    { 4, 3, 12, 0 },            /* Mittel */
+    { 7, 5, 0, 0 },             /* Stark */
+    { 16, 9, 0, 0 }             /* Meister */
+};
+
+#define MAX_PLY     26          /* tiefer rechnet er nie */
+#define NUM_POOL    420         /* Platz fuer Zuege auf dem ganzen Weg */
+#define WON         30000
+
+/* Auftrag vom Spielfeld und die Antwort darauf */
+typedef struct {
+    word  id;                   /* Nummer; gilt nur, solange sie gleich
+                                 * sWantId ist */
+    byte  bd[32];
+    byte  side, rules, level;
+} Job;
+static volatile word sWantId;   /* so bricht das Spielfeld die Suche ab */
+
+static Gen     ai;
+static Move   *aiPool;          /* NUM_POOL Zuege, gesperrter Speicher */
+static byte    aiBoard[MAX_PLY + 1][32];
+static byte    aiKill[MAX_PLY + 1][2];  /* hat zuletzt widerlegt: von, nach */
+static word    aiNodes, aiId;
+static dword   aiEnd;           /* dann ist die Bedenkzeit um */
+static Boolean aiStop;
+
+/***********************************************************************
+ *              Rate
+ ***********************************************************************
+ * ZWECK:       Stellung schaetzen, 100 = ein Stein mehr.
+ * RUECKGABE:   > 0: gut fuer side
+ ***********************************************************************/
+static sword
+Rate(const byte *bd, byte side)
+{
+    static const byte ahead[8] = { 0, 1, 3, 6, 10, 16, 26, 0 };
+    sword v = 0, king = (ai.rules & R_FLY) ? 300 : 160;
+    word  q, r, c, men[3];
+    byte  p;
+
+    men[WHITE] = men[RED] = 0;
+    for (q = 0; q < 32; q++) {
+        p = bd[q];
+        if (!p) continue;
+        r = ROW(q);
+        c = COL(q);
+        men[SIDE(p)]++;
+        if (p & KING) {
+            /* in der Mitte sieht die Dame mehr */
+            if (r > 1 && r < 6 && c > 1 && c < 6) v += (p & WHITE) ? 8 : -8;
+            v += (p & WHITE) ? king : -king;
+        } else if (p & WHITE) {
+            v += 100 + ahead[7 - r];
+            if (c > 1 && c < 6) v += 3;
+            if (r == 7) v += 9;             /* haelt die Grundreihe */
+        } else {
+            v -= 100 + ahead[r];
+            if (c > 1 && c < 6) v -= 3;
+            if (r == 0) v -= 9;
+        }
+    }
+    /* Wer vorn liegt, tauscht gern */
+    r = 24 - men[WHITE] - men[RED];
+    if (men[WHITE] > men[RED]) v += 2 * r;
+    if (men[WHITE] < men[RED]) v -= 2 * r;
+    return (side == WHITE) ? v : -v;
+}
+
+/***********************************************************************
+ *              Search
+ ***********************************************************************
+ * ZWECK:       Wert der Stellung aiBoard[ply] fuer die Seite am Zug.
+ * PARAMETER:   depth   so viele Halbzuege noch
+ *              lo, hi  nur Werte dazwischen interessieren
+ *              base    ab hier ist aiPool frei
+ * RUECKGABE:   Wert; nach einem Abbruch (aiStop) ohne Bedeutung
+ ***********************************************************************/
+static sword
+Search(word ply, byte side, sword depth, sword lo, sword hi, word base)
+{
+    word    i, k, num;
+    sword   v, best = -WON;
+    Boolean hits;
+    Move   *list = aiPool + base, *m, tmp;
+
+    if (!(++aiNodes & 63) && (sWantId != aiId || TimerGetCount() > aiEnd)) aiStop = TRUE;
+    if (aiStop) return 0;
+
+    memcpy(ai.bd, aiBoard[ply], 32);
+    ai.list = list;
+    ai.max = NUM_POOL - base;
+    hits = GenMoves(&ai, side);
+    num = ai.num;
+    if (!num) return -WON + (sword) ply;        /* verloren */
+    if (ply >= MAX_PLY || base + num + 40 > NUM_POOL) return Rate(ai.bd, side);
+    if (depth <= 0) {
+        if (!hits) return Rate(ai.bd, side);
+        if (!(ai.rules & R_MUST)) {             /* er muss ja nicht schlagen */
+            best = Rate(ai.bd, side);
+            if (best >= hi) return best;
+            if (best > lo) lo = best;
+        }
+    }
+
+    /* Was in dieser Tiefe eben gut war, zuerst versuchen */
+    for (i = 1; i < num; i++) {
+        if (list[i].from == aiKill[ply][0] && list[i].to == aiKill[ply][1]) {
+            tmp = list[0];
+            list[0] = list[i];
+            list[i] = tmp;
+            break;
+        }
+    }
+    for (k = 0, m = list; k < num; k++, m++) {
+        if (depth <= 0 && !m->n) continue;
+        memcpy(aiBoard[ply + 1], aiBoard[ply], 32);
+        DoMove(aiBoard[ply + 1], m);
+        v = -Search(ply + 1, OTHER(side), depth - 1, -hi, -lo, base + num);
+        if (aiStop) return 0;
+        if (v > best) best = v;
+        if (v > lo) lo = v;
+        if (lo >= hi) {
+            aiKill[ply][0] = m->from;
+            aiKill[ply][1] = m->to;
+            break;
+        }
+    }
+    return best;
+}
+
+/***********************************************************************
+ *              Think
+ ***********************************************************************
+ * ZWECK:       Den besten Zug suchen.
+ * PARAMETER:   job     Stellung, Seite, Regeln, Staerke
+ *              out     hierhin kommt der Zug
+ * RUECKGABE:   FALSE = abgebrochen, oder es gibt keinen
+ ***********************************************************************/
+static Boolean
+Think(const Job *job, Move *out)
+{
+    const Level *lv = &levelTab[job->level];
+    word   num, i, k;
+    sword  depth, v, best;
+    Move  *list = aiPool, tmp;
+
+    aiId = job->id;
+    aiEnd = TimerGetCount() + (dword) lv->seconds * 60;
+    aiNodes = 0;
+    aiStop = FALSE;
+    memset(aiKill, NO_SQ, sizeof(aiKill));
+    memcpy(aiBoard[0], job->bd, 32);
+    memcpy(ai.bd, job->bd, 32);
+    ai.rules = job->rules;
+    ai.list = list;
+    ai.max = NUM_POOL;
+    GenMoves(&ai, job->side);
+    num = ai.num;
+    if (!num) return FALSE;
+
+    /* mischen, damit nicht jedes Spiel gleich verlaeuft */
+    for (i = num - 1; i; i--) {
+        k = Rnd(i + 1);
+        tmp = list[i];
+        list[i] = list[k];
+        list[k] = tmp;
+    }
+    if (num > 1 && Rnd(100) >= lv->slip) {
+        for (depth = 1; depth <= (sword) lv->depth && !aiStop; depth++) {
+            best = -WON;
+            k = 0;
+            for (i = 0; i < num; i++) {
+                memcpy(aiBoard[1], aiBoard[0], 32);
+                DoMove(aiBoard[1], &list[i]);
+                v = -Search(1, OTHER(job->side), depth - 1, -WON,
+                            lv->noise ? WON : -best, num);
+                if (aiStop) break;
+                if (lv->noise && v > -WON / 2 && v < WON / 2) v += Rnd(lv->noise);
+                if (v > best) {
+                    best = v;
+                    k = i;
+                }
+            }
+            /* Den besten nach vorn: Mit ihm faengt die naechste Runde an.
+             * Das gilt auch fuer eine abgebrochene Runde, denn ihr erster
+             * Zug war der beste der vorigen. */
+            tmp = list[k];
+            for (i = k; i; i--) list[i] = list[i - 1];
+            list[0] = tmp;
+            if (best > WON / 2 || best < -WON / 2) break;   /* entschieden */
+        }
+    }
+    *out = list[0];
+    return sWantId == aiId;
+}
+
+#pragma code_seg()
