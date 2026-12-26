@@ -1,4 +1,4 @@
-DAME 1.0 FšR FREEGEOS
+DAME 1.1 FšR FREEGEOS
 =====================
 
 Das Brettspiel Dame auf einer Waldwiese. Igel und Fuchs fiebern mit;
@@ -19,6 +19,7 @@ BEDIENUNG
   V                           volle Fenstergr”áe ein/aus
   T                           T”ne ein/aus
 
-GEOS.INI  [Dame]  Spielstand und Optionen
+USERDATA\DAME.DAT       Spielstand
+GEOS.INI  [Dame]        Optionen
 
 2026 (c) by M”llerjaner - Johannes M”ller, Syhra

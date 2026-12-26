@@ -51,7 +51,7 @@ Der Computer hat fünf Stärken von kinderleicht bis meisterhaft (bis zu 9 Sekun
 Bedenkzeit).
 
 *Optionen*: Töne, mögliche Züge zeigen, Käfer und Schmetterling, kurze Animation,
-16 oder viele Farben. Alles steht in `GEOS.INI` unter `[Dame]`.
+16 oder viele Farben. Spielstand steht in `USERDATA\DAME.DAT`, die Optionen in `GEOS.INI` unter `[Dame]`.
 
 ## Quelltext
 
@@ -67,6 +67,7 @@ Bedenkzeit).
 | `dmton.goh` | Klänge |
 | `dmsprite.goh` | alle Bilder, erzeugt von `tools/make_sprites.py` |
 | `dmicon.goh` | Programmsymbol, erzeugt von `tools/make_icon.py` |
+| `datei.goh` | Datenblöcke in `USERDATA\DAME.DAT`; in mehreren Programmen gleich |
 
 Der Computer sucht seinen Zug im Prozess-Thread mit niedriger Priorität
 (Alpha-Beta-Suche); derweil läuft im UI-Thread die Animation weiter.
@@ -96,5 +97,11 @@ gegen Computer, Maus und Tastatur, Zurücknehmen, Tipp, Beenden mitten im
 Nachdenken und Fortsetzen. Die Zugzahlen ab der Grundstellung stimmen bis zum
 achten Halbzug mit den bekannten überein. Die Klänge sind
 angehört und in Ordnung.
+
+## Änderungen
+
+- 1.1: Spielstand steht nicht mehr in der `GEOS.INI`, sondern in `USERDATA\DAME.DAT`. Die
+  `GEOS.INI` darf höchstens 25 000 Bytes groß werden, sonst startet FreeGEOS nicht.
+  Alte Einträge ziehen beim ersten Start von selbst um.
 
 2026 © Johannes Möller, Syhra – Apache-Lizenz 2.0

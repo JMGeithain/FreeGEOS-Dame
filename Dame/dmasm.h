@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Dame 1.0 fuer FreeGEOS
+ *  PROJEKT:   Dame 1.1 fuer FreeGEOS
  *  DATEI:     dmasm.h  -  kleine Assembler-Funktionen fuer Watcom
  *
  *  Sie fuellen und kopieren Speicher wortweise. Beim Zusammensetzen der

@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Dame 1.0 fuer FreeGEOS
+ *  PROJEKT:   Dame 1.1 fuer FreeGEOS
  *  DATEI:     dmlogik.goh  -  Spielablauf und Eingaben
  *
  *  Step() rechnet 1/30 Sekunde weiter. Nichts hier zeichnet: Geaenderte
@@ -221,7 +221,7 @@ Layout(void)
 }
 
 /***********************************************************************
- *              Spielstand in der GEOS.INI
+ *              Spielstand in DAME.DAT
  ***********************************************************************/
 
 /* Stellung merken, so wie sie zwischen zwei Zuegen ist */

@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Dame 1.0 fuer FreeGEOS
+ *  PROJEKT:   Dame 1.1 fuer FreeGEOS
  *  DATEI:     dame.goc  -  Hauptdatei: Klassen, Oberflaeche, Nachrichten
  *
  *  Das Brettspiel Dame auf einer Waldwiese. Igel (weiss) und Fuchs (rot)
@@ -47,6 +47,7 @@
 #include <string.h>
 #include <input.h>
 #include <initfile.h>
+#include <file.h>
 #include <sound.h>
 #include "dmasm.h"
 
@@ -56,6 +57,7 @@
 
 #define HELP_FILE   "Dame Hilfe"            /* USERDATA\HELP */
 #define INI_CAT     "Dame"                  /* Abschnitt in GEOS.INI */
+#define DAT_FILE    "DAME.DAT"              /* Spielstand usw. in USERDATA */
 
 #define MIN_W       568         /* kleinstes Spielfeld */
 #define MIN_H       384
@@ -141,6 +143,8 @@
 #define SND_WIN     7
 #define SND_LOSE    8
 #define NUM_SND     9
+
+@include "datei.goh"            /* ReadBlock, WriteBlock: Daten in DAT_FILE */
 
 /***********************************************************************
  *              Klassen
@@ -304,7 +308,7 @@
     HINT_MINIMUM_SIZE = { SST_PIXELS | 230, 0, 0 };     /* ganzer Titel */
 }
 @object GenGlyphClass DMAboutLine1 = { GI_visMoniker = "Dame"; }
-@object GenGlyphClass DMAboutLine2 = { GI_visMoniker = "Version 1.0"; }
+@object GenGlyphClass DMAboutLine2 = { GI_visMoniker = "Version 1.1"; }
 @object GenGlyphClass DMAboutLogoGlyph = { GI_visMoniker = list { @DMAboutLogo }; }
 @object GenGlyphClass DMAboutLine4 = { GI_visMoniker = "2026 \251 by M\232llerjaner"; }
 @object GenGlyphClass DMAboutLine5 = { GI_visMoniker = "Johannes M\232ller, Syhra"; }
@@ -584,7 +588,7 @@ static word    farSide;                     /* wer oben sitzt: 0 Igel, 1 Fuchs *
 
 @include "dmregel.goh"
 
-/* ---------- Spielstand; steht so auch in der GEOS.INI ---------- */
+/* ---------- Spielstand; steht so auch in DAME.DAT ---------- */
 
 /* Die Seiten heissen WHITE = 1 und RED = 2; Felder je Seite: Seite - 1 */
 typedef struct {
@@ -858,15 +862,6 @@ StopTimer(void)
  *              Prozess: Start, Ende, Klang, Nachdenken
  ***********************************************************************/
 
-/* Datenblock lesen. RUECKGABE: TRUE = da und genau so gross */
-static Boolean
-ReadBlock(const char *key, void *buf, word size)
-{
-    word got = 0;
-    /* InitFileReadDataBuffer gibt FALSE zurueck, wenn der Eintrag da ist */
-    return !InitFileReadDataBuffer(INI_CAT, key, buf, size, &got) && got == size;
-}
-
 /* Einstellungen beim allerersten Start: ein Mensch gegen den Computer */
 static void
 DefaultGame(void)
@@ -956,7 +951,7 @@ DefaultGame(void)
     SoundExit();
     if (sMode == M_GAME && sPhase != PH_SETUP) sGame = sSave;
     else sGame.running = FALSE;
-    InitFileWriteData(INI_CAT, "Partie", &sGame, sizeof(sGame));
+    WriteBlock("Partie", &sGame, sizeof(sGame));
     InitFileWriteInteger(INI_CAT, "Optionen", sOpts);
     InitFileWriteInteger(INI_CAT, "Farben", sRgb);
     InitFileWriteInteger(INI_CAT, "Vollbild",
