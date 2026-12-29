@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   Dame 1.1 fuer FreeGEOS
+#  PROJEKT:   Dame 1.1.3 fuer FreeGEOS
 #  DATEI:     dame.gp  -  Geode-Parameter fuer den GLUE-Linker
 #
 ##############################################################################

@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   Dame 1.1 fuer FreeGEOS
+#  PROJEKT:   Dame 1.1.3 fuer FreeGEOS
 #  DATEI:     local.mk  -  das Programm heisst "dame", der Ordner "Dame"
 #
 ##############################################################################
