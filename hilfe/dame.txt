@@ -1,0 +1,40 @@
+# TOC | Dame – Hilfe
+Schlag alle Steine des Gegners oder sperr sie so ein, dass keiner mehr ziehen kann. Weiß beginnt.
+> Ziehen -> Ziehen
+> Schlagen -> Schlagen
+> Die Dame -> Dame
+> Mitspieler und Regeln -> Mitspieler
+> Tipp und Zurück -> Hilfen
+> Optionen -> Optionen
+
+# Ziehen | Ziehen
+Klick auf einen Stein und dann auf das Zielfeld, oder zieh ihn mit der Maus hinüber.
+Steine mit goldenem Rand können ziehen, goldene Flecken zeigen, wohin.
+Steine ziehen ein Feld schräg vorwärts.
+Weiter: [Schlagen](Schlagen)
+
+# Schlagen | Schlagen
+Steht schräg vor dir ein gegnerischer Stein und ist das Feld dahinter frei, springst du darüber. Geht es von dort weiter, springst du weiter.
+Wer schlagen kann, muss schlagen. Diese Regel lässt sich abschalten, siehe [Mitspieler und Regeln](Mitspieler).
+
+# Dame | Die Dame
+Erreicht ein Stein die letzte Reihe, bekommt er eine Krone.
+Eine Dame zieht vorwärts und rückwärts, so weit sie will. Beim Schlagen landet sie direkt hinter dem geschlagenen Stein.
+
+# Mitspieler | Mitspieler und Regeln
+Im Menü **Spiel** öffnet **Neues Spiel** das Fenster dafür:
+* **Namen** der beiden Spieler
+* **Mensch oder Computer**, der Computer in fünf Spielstärken
+* auf Wunsch zieht die Dame nur ein Feld weit
+* auf Wunsch entfällt der Schlagzwang
+
+# Hilfen | Tipp und Zurück
+* **Tipp** schlägt einen Zug vor.
+* **Zurück** nimmt den letzten Zug zurück.
+
+# Optionen | Optionen
+* Töne
+* mögliche Züge zeigen
+* Käfer und Schmetterling
+* kurze Animation
+* 16 oder viele Farben

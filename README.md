@@ -107,7 +107,7 @@ angehört und in Ordnung.
 ## Änderungen
 
 - 1.1.1 (26. Dezember 2026): Echte GeoWrite-Hilfe `fertig/DAMEH.000`
-  (»Dame Hilfe«, Berkeley-Systemschrift, aus `hilfe/HILFE-VORSCHLAG.TXT`
+  (»Dame Hilfe«, mit `tools/hilfe.py` aus `hilfe/dame.txt`
   erzeugt, gehört nach `USERDATA\HELP`). F1 löst die Hilfe nicht mehr selbst
   per `HelpSendHelpNotification()` aus – diese Routine alloziert zuerst ihren
   Block (bewegliche Ressourcen können dabei wandern) und kopiert die
